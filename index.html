@@ -5,61 +5,128 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#16161a">
+<meta name="theme-color" content="#1f2124">
 <title>Remix Radio</title>
 <!-- Remix Radio web demo: the same C++ engine as the Daisy Seed and the Mac app (remix_engine.h),
      compiled to WebAssembly and run in an AudioWorklet. Built by remix_radio/web/build.sh. -->
 <style>
-  :root { --bg:#16161a; --panel:#202026; --line:#33333b; --text:#f2f2f4; --dim:#9a9aa6; --accent:#0a84ff; --green:#30d158; }
+  /* Look: a 1980s-90s pocket radio. Brushed aluminum housing, black dial window with a red needle,
+     silver push keys, linear sliders in printed blue boxes, a perforated speaker grille. */
+  :root { --ink:#1d1f22; --ink2:#4e545b; --blue:#1d5fc0; --blue2:#2f74d8; --red:#e2382c; --green:#30d158; --dial:#0c0d0e; --scale:#ece7da; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html,body { margin:0; background:var(--bg); color:var(--text); font:16px/1.4 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif; }
-  body { padding:calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 18px); max-width:520px; margin:0 auto; user-select:none; -webkit-user-select:none; }
-  h1 { font-size:22px; margin:0; font-weight:700; letter-spacing:-0.3px; white-space:nowrap; }
-  .top { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:14px; }
+  html { background:#1f2124; }
+  body { margin:0 auto; max-width:540px; padding:calc(env(safe-area-inset-top) + 14px) 12px calc(env(safe-area-inset-bottom) + 18px);
+         color:var(--ink); font:15px/1.35 "Helvetica Neue",Helvetica,Arial,-apple-system,sans-serif; user-select:none; -webkit-user-select:none;
+         background:radial-gradient(120% 70% at 50% 0%, #34373b 0%, #1f2124 60%) fixed; }
+  .radio { border-radius:22px; padding:16px 16px 14px; position:relative; display:flex; flex-direction:column;
+           min-height:calc(100vh - 32px); min-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+           background:
+             repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 1px, rgba(0,0,0,.035) 1px 2px, rgba(255,255,255,.03) 2px 3px),
+             linear-gradient(180deg, #eceef0 0%, #d3d7db 38%, #c2c7cc 70%, #b2b7bd 100%);
+           box-shadow: 0 1px 0 #f9fafb inset, 0 -2px 0 rgba(0,0,0,.18) inset, 0 0 0 1px #8c9298, 0 18px 40px rgba(0,0,0,.55), 0 3px 6px rgba(0,0,0,.4); }
+  .radio::before { content:""; position:absolute; inset:5px; border-radius:18px; border:1px solid rgba(255,255,255,.55); pointer-events:none; }
+
+  /* header: printed model badge and the three keys */
+  .top { display:flex; flex-direction:column; gap:10px; margin:0 0 12px; }
+  .top .badge { align-self:flex-end; margin-right:2px; }
+  .btns > * { flex:1; }
+  .badge { line-height:1; text-align:right; }
+  h1 { margin:0; font:700 28px/1 Rockwell,"Rockwell Nova","Roboto Slab","Clarendon",Georgia,serif; letter-spacing:1.5px;
+       white-space:nowrap; color:var(--ink); text-shadow:0 1px 0 rgba(255,255,255,.6); }
+  .model { font-size:9px; letter-spacing:2.2px; color:var(--ink2); margin-top:5px; text-transform:uppercase; white-space:nowrap; }
+  .btns { width:100%; }
   .btns { display:flex; gap:6px; }
-  .btns button, .btns .pad { min-width:0; padding:9px 11px; font-size:14px; }
-  button, .pad { font:600 15px -apple-system,sans-serif; color:var(--text); background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 12px; min-width:64px; touch-action:manipulation; }
-  button:active { filter:brightness(1.3); }
-  button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
-  .pad { display:inline-flex; align-items:center; justify-content:center; background:#fff; color:#111; border-color:#fff; touch-action:none; }
-  .pad.held { background:#8e8e93; border-color:#8e8e93; color:#fff; }
-  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:14px; }
-  .seg { display:flex; background:#2c2c33; border-radius:9px; padding:2px; margin-bottom:10px; }
-  .seg button { flex:1; border:0; background:transparent; padding:8px 4px; min-width:0; font-size:14px; }
-  .seg button.sel { background:#4a4a55; }
-  .row { margin:4px 0 16px; }
-  .row .head { display:flex; justify-content:space-between; align-items:baseline; }
-  .row .name { font-weight:600; }
-  .row .val { color:var(--dim); font-size:14px; }
-  .ends { display:flex; justify-content:space-between; color:var(--dim); font-size:12px; margin-top:-2px; }
-  input[type=range] { width:100%; height:34px; margin:2px 0; accent-color:var(--accent); }
-  select, input[type=url], input[type=file] { width:100%; font-size:15px; color:var(--text); background:#2c2c33; border:1px solid var(--line); border-radius:8px; padding:8px; margin-top:6px; }
-  .start { width:100%; font-size:17px; padding:13px; background:var(--accent); border-color:var(--accent); color:#fff; margin-top:10px; }
-  .note { color:var(--dim); font-size:13px; margin:8px 0 0; }
-  .note.warn { color:#ffd60a; }
-  .tempo { display:flex; align-items:center; gap:12px; margin:-4px 0 16px; }
-  .tempo .pad { width:104px; height:44px; flex:none; }
-  .tempo .pad.listening { box-shadow:0 0 0 2px var(--green) inset; }
-  .tempo .info { color:var(--dim); font-size:13px; }
-  .status { display:flex; align-items:center; gap:10px; }
-  .meter { flex:1; height:10px; background:#2c2c33; border-radius:5px; overflow:hidden; }
-  .meter > div { height:100%; width:0; background:var(--green); transition:width 50ms linear; }
-  .where { font-weight:600; font-size:15px; min-width:120px; text-align:right; }
-  .hidden { display:none; }
-  .tuner { background:#111114; border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:10px; }
-  .st-name { font-size:19px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .st-meta { color:var(--dim); font-size:13px; min-height:18px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+  /* silver push keys */
+  button, .pad { font:700 12px/1 "Helvetica Neue",Helvetica,Arial,sans-serif; letter-spacing:1px; text-transform:uppercase; color:var(--ink);
+                 background:linear-gradient(180deg,#fafbfc 0%,#dfe2e6 55%,#c9cdd2 100%); border:1px solid #858b91; border-radius:6px;
+                 padding:10px 11px; min-width:0; box-shadow:0 2px 0 #767c82, 0 3px 4px rgba(0,0,0,.25), inset 0 1px 0 #fff;
+                 touch-action:manipulation; cursor:pointer; position:relative; top:0; }
+  button:active, .pad:active { top:2px; box-shadow:0 0 0 #767c82, 0 1px 2px rgba(0,0,0,.3), inset 0 1px 2px rgba(0,0,0,.15); }
+  button.on { background:linear-gradient(180deg,#4a8be6 0%,var(--blue) 100%); border-color:#16457f; color:#fff; box-shadow:0 2px 0 #123b6d, 0 0 10px rgba(47,116,216,.55), inset 0 1px 0 rgba(255,255,255,.4); }
+  .pad { display:inline-flex; align-items:center; justify-content:center; touch-action:none; }
+  .pad.held { background:linear-gradient(180deg,#8e949a,#6d7379); border-color:#4f555b; color:#fff; top:2px; box-shadow:0 0 0 #767c82, inset 0 1px 3px rgba(0,0,0,.35); }
+
+  /* band switch (source) */
+  .seg { display:flex; gap:3px; padding:3px; border-radius:7px; margin-bottom:10px;
+         background:linear-gradient(180deg,#5b6167,#7a8086); box-shadow:inset 0 2px 3px rgba(0,0,0,.45), 0 1px 0 rgba(255,255,255,.7); }
+  .seg button { flex:1; padding:8px 2px; font-size:10.5px; letter-spacing:1.4px; color:#e6e8ea; background:transparent; border:0; box-shadow:none; top:0; }
+  .seg button.sel { color:var(--ink); background:linear-gradient(180deg,#fafbfc,#cfd3d8); border:1px solid #858b91; box-shadow:0 1px 2px rgba(0,0,0,.4), inset 0 1px 0 #fff; }
+
+  /* dial window */
+  .tuner { border-radius:9px; padding:10px 12px 12px; margin-bottom:10px; position:relative; overflow:hidden; color:var(--scale);
+           background:linear-gradient(180deg,#1a1c1e 0%,var(--dial) 45%,#060707 100%);
+           box-shadow: inset 0 3px 6px rgba(0,0,0,.9), inset 0 -1px 0 rgba(255,255,255,.08), 0 1px 0 rgba(255,255,255,.8), 0 0 0 1px #5d6369; }
+  .tuner::after { content:""; position:absolute; left:0; right:0; top:0; height:42%; pointer-events:none;
+                  background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0)); } /* glass */
+  .scale { position:relative; height:58px; margin:2px 2px 6px; }
+  .band { display:flex; align-items:center; gap:6px; font-size:9px; letter-spacing:1.2px; height:22px; }
+  .band b { width:22px; font-weight:800; color:var(--scale); }
+  .band.fm b { color:#f0a43a; }
+  .band .nums { flex:1; display:flex; justify-content:space-between; font-size:10.5px; letter-spacing:0; font-variant-numeric:tabular-nums; }
+  .band .unit { width:26px; text-align:right; color:#9aa0a6; font-size:8.5px; }
+  .ticks { height:9px; margin:0 32px 0 28px; background:repeating-linear-gradient(90deg, var(--scale) 0 1px, transparent 1px 10%) , repeating-linear-gradient(90deg, rgba(236,231,218,.55) 0 1px, transparent 1px 2%);
+           background-size:100% 9px, 100% 5px; background-repeat:no-repeat; background-position:0 0, 0 2px; border-right:1px solid var(--scale); opacity:.85; }
+  .needle { position:absolute; top:-4px; bottom:-4px; width:2px; left:6%; margin-left:-1px; background:var(--red);
+            box-shadow:0 0 6px rgba(226,56,44,.9); transition:left .7s cubic-bezier(.3,.7,.2,1); }
+  .st-name { font-size:17px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#fff; letter-spacing:.2px; }
+  .st-meta { color:#a7acb2; font-size:12px; min-height:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .tbtns { display:flex; gap:8px; margin-top:10px; }
-  .tbtns button { flex:1; min-width:0; }
+  .tbtns button { flex:1; }
+
+  .card { margin-bottom:12px; }
   .pick { display:flex; gap:8px; }
   .pick select { flex:1; min-width:0; }
-  a { color:var(--accent); }
-  .foot { color:var(--dim); font-size:12px; margin-top:22px; text-align:center; }
+  select, input[type=url], input[type=file] { width:100%; font:600 13px "Helvetica Neue",Helvetica,Arial,sans-serif; color:var(--ink); margin-top:6px;
+         background:linear-gradient(180deg,#fafbfc,#d9dde1); border:1px solid #858b91; border-radius:6px; padding:8px; box-shadow:inset 0 1px 0 #fff; }
+  .start { width:100%; font-size:13px; letter-spacing:2px; padding:13px; margin-top:10px; color:#fff; border-color:#16457f;
+           background:linear-gradient(180deg,#4a8be6 0%,var(--blue) 100%); box-shadow:0 2px 0 #123b6d, 0 3px 6px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.4); }
+  .note { color:var(--ink2); font-size:12px; margin:8px 2px 0; }
+  .note.warn { color:#8a4b00; font-weight:600; }
+  a { color:var(--blue); }
+
+  /* linear sliders in printed blue boxes */
+  .box { border:2px solid var(--blue); border-radius:5px; padding:7px 12px 5px; margin:0 0 11px; }
+  .row .head { display:flex; justify-content:space-between; align-items:baseline; }
+  .row .name { font-size:11px; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:var(--blue); }
+  .row .val { color:var(--ink2); font-size:12px; font-variant-numeric:tabular-nums; }
+  .ends { display:flex; justify-content:space-between; color:var(--ink2); font-size:9.5px; letter-spacing:1.2px; text-transform:uppercase; margin-top:-3px; }
+  input[type=range] { -webkit-appearance:none; appearance:none; width:100%; height:36px; margin:2px 0; background:transparent; cursor:pointer; }
+  input[type=range]:focus { outline:none; }
+  input[type=range]::-webkit-slider-runnable-track { height:8px; border-radius:4px; background:linear-gradient(180deg,#24272a,#4a5056);
+         box-shadow:inset 0 2px 3px rgba(0,0,0,.7), 0 1px 0 rgba(255,255,255,.8); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:24px; height:30px; margin-top:-11px; border-radius:4px; border:1px solid #6e747a;
+         background:repeating-linear-gradient(90deg, rgba(0,0,0,.18) 0 1px, transparent 1px 4px) 5px 6px/14px 18px no-repeat, linear-gradient(180deg,#fdfdfd,#cdd1d6);
+         box-shadow:0 2px 3px rgba(0,0,0,.45), inset 0 1px 0 #fff; }
+  input[type=range]::-moz-range-track { height:8px; border-radius:4px; background:linear-gradient(180deg,#24272a,#4a5056); box-shadow:inset 0 2px 3px rgba(0,0,0,.7); }
+  input[type=range]::-moz-range-thumb { width:22px; height:28px; border-radius:4px; border:1px solid #6e747a;
+         background:repeating-linear-gradient(90deg, rgba(0,0,0,.18) 0 1px, transparent 1px 4px) 5px 6px/14px 18px no-repeat, linear-gradient(180deg,#fdfdfd,#cdd1d6);
+         box-shadow:0 2px 3px rgba(0,0,0,.45); }
+  input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow:0 0 0 3px rgba(47,116,216,.5), 0 2px 3px rgba(0,0,0,.45); }
+
+  .tempo { display:flex; align-items:center; gap:12px; margin:6px 0 4px; }
+  .tempo .pad { width:96px; height:38px; flex:none; }
+  .tempo .pad.listening { box-shadow:0 0 0 2px var(--green) inset, 0 2px 0 #767c82; }
+  .tempo .info { color:var(--ink2); font-size:11.5px; }
+
+  /* speaker grille with the input meter */
+  .grille { flex:1; min-height:110px; margin-top:4px; border-radius:10px; padding:10px 12px; box-shadow:inset 0 2px 4px rgba(0,0,0,.25), 0 1px 0 rgba(255,255,255,.7);
+            background:radial-gradient(circle, #2c2f33 1.5px, transparent 1.9px) 0 0/7px 7px, linear-gradient(180deg,#c9cdd2,#b7bcc2); }
+  .status { display:flex; align-items:center; gap:10px; background:linear-gradient(180deg,#e9ebee,#cfd3d8); border:1px solid #8c9298; border-radius:6px; padding:6px 9px; }
+  .status .lbl { font-size:9.5px; font-weight:800; letter-spacing:1.6px; color:var(--ink2); }
+  .meter { flex:1; height:9px; background:#16181a; border-radius:2px; overflow:hidden; box-shadow:inset 0 1px 2px rgba(0,0,0,.8); }
+  .meter > div { height:100%; width:0; transition:width 50ms linear;
+                 background:repeating-linear-gradient(90deg, #44e06a 0 5px, transparent 5px 7px); box-shadow:0 0 6px rgba(68,224,106,.6); }
+  .where { font-weight:700; font-size:12.5px; min-width:118px; text-align:right; color:var(--ink); font-variant-numeric:tabular-nums; }
+  .hidden { display:none; }
+  .foot { color:#9aa0a6; font-size:11.5px; margin:16px 8px 0; text-align:center; }
+  .foot a { color:#8fb6ee; }
 </style>
 </head>
 <body>
+<main class="radio">
 <div class="top">
-  <h1>Remix Radio</h1>
+  <div class="badge"><h1 aria-label="Remix Radio">reMIX</h1></div>
   <div class="btns">
     <button id="remix" title="Your settings (lit) or the defaults">Remix</button>
     <button id="live">Live</button>
@@ -76,16 +143,22 @@
   </div>
   <div id="src-radio">
     <div class="tuner">
+      <div class="scale" aria-hidden="true">
+        <div class="band fm"><b>FM</b><span class="nums"><span>88</span><span>92</span><span>96</span><span>100</span><span>104</span><span>108</span></span><span class="unit">MHz</span></div>
+        <div class="ticks"></div>
+        <div class="band"><b>AM</b><span class="nums"><span>53</span><span>60</span><span>70</span><span>90</span><span>120</span><span>160</span></span><span class="unit">×10kHz</span></div>
+        <div class="needle" id="needle"></div>
+      </div>
       <div class="st-name" id="stName">Remix Radio</div>
       <div class="st-meta" id="stMeta">Tap Start to tune in</div>
-      <div class="tbtns">
-        <button id="prev" title="Previous station (←)">◀︎ Prev</button>
-        <button id="scan" title="Play each station for 8 s">Scan</button>
-        <button id="next" title="Next station (→)">Next ▶︎</button>
-      </div>
+    </div>
+    <div class="tbtns">
+      <button id="prev" title="Previous station (←)">◀︎ Prev</button>
+      <button id="scan" title="Scan on: play each station for 8 s. Scan off: stay on this station" aria-pressed="false">Scan: off</button>
+      <button id="next" title="Next station (→)">Next ▶︎</button>
     </div>
     <div class="pick"><select id="country" aria-label="Country"></select><select id="genre" aria-label="Genre"></select></div>
-    <p class="note">Internet radio from the free <a href="https://www.radio-browser.info" target="_blank" rel="noopener">Radio Browser</a> directory. Stations that don't let web pages process their audio are skipped automatically.</p>
+    <p class="note">Internet radio from the free <a href="https://www.radio-browser.info" target="_blank" rel="noopener">Radio Browser</a> directory. Stations that won't load are skipped; Scan off stays on the station you're hearing.</p>
   </div>
   <div id="src-input" class="hidden">
     <select id="device"><option value="">Default input (mic, or a USB-C audio input)</option></select>
@@ -103,36 +176,39 @@
   <p class="note" id="msg">A free demo of the Remix Radio sound engine: no app or hardware needed. Tap Start, then play with the controls below.</p>
 </div>
 
-<div class="row">
+<div class="row box">
   <div class="head"><span class="name">Time stretch</span><span class="val" id="v-stretch"></span></div>
-  <input type="range" id="stretch" min="0" max="2" step="0.01">
+  <input type="range" id="stretch" min="0" max="2" step="0.01" aria-label="Time stretch">
   <div class="ends"><span>slow</span><span>fast</span></div>
 </div>
-<div class="row">
+<div class="row box">
   <div class="head"><span class="name">Pitch</span><span class="val" id="v-pitch"></span></div>
-  <input type="range" id="pitch" min="-12" max="12" step="1">
+  <input type="range" id="pitch" min="-12" max="12" step="1" aria-label="Pitch">
   <div class="ends"><span>−1 octave</span><span>+1 octave</span></div>
 </div>
-<div class="row">
+<div class="row box">
   <div class="head"><span class="name">Delay</span><span class="val" id="v-delay"></span></div>
-  <input type="range" id="delay" min="0" max="0.5" step="0.01">
+  <input type="range" id="delay" min="0" max="0.5" step="0.01" aria-label="Delay mix">
   <div class="ends"><span>off</span><span>0.5</span></div>
+  <div class="tempo">
+    <div class="pad" id="tempo">Tempo</div>
+    <div class="info" id="tempoInfo"></div>
+  </div>
 </div>
-<div class="tempo">
-  <div class="pad" id="tempo">Tempo</div>
-  <div class="info" id="tempoInfo"></div>
-</div>
-<div class="row">
+<div class="row box">
   <div class="head"><span class="name">Reverb</span><span class="val" id="v-reverb"></span></div>
-  <input type="range" id="reverb" min="0" max="0.5" step="0.01">
+  <input type="range" id="reverb" min="0" max="0.5" step="0.01" aria-label="Reverb mix">
   <div class="ends"><span>off</span><span>0.5</span></div>
 </div>
 
-<div class="status">
-  <span class="val" style="color:var(--dim);font-size:13px">In</span>
-  <div class="meter"><div id="meter"></div></div>
-  <span class="where" id="where">Stopped</span>
+<div class="grille">
+  <div class="status">
+    <span class="lbl">IN</span>
+    <div class="meter"><div id="meter"></div></div>
+    <span class="where" id="where">Stopped</span>
+  </div>
 </div>
+</main>
 
 <p class="foot">Remix Radio sound engine demo · the same C++ engine as the Daisy Seed hardware, running in your browser · stations from <a href="https://www.radio-browser.info" target="_blank" rel="noopener">radio-browser.info</a></p>
 
@@ -331,6 +407,11 @@ let stations = [], stIdx = 0, stKey = "", tuneId = 0, scanning = false, scanTime
   for (const g of GENRES) $("genre").add(new Option(g ? g[0].toUpperCase() + g.slice(1) : "Any genre", g));
 })();
 
+/* the dial's red needle: across the scale by the station's place in the list */
+function setNeedle() {
+  const p = stations.length > 1 ? stIdx / (stations.length - 1) : 0.5;
+  $("needle").style.left = (6 + p * 88).toFixed(2) + "%";
+}
 function showStation(name, meta) { $("stName").textContent = name; $("stMeta").textContent = meta; }
 function stationMeta(s) {
   const tags = (s.tags || "").split(",").filter(Boolean).slice(0, 2).join(", ");
@@ -364,43 +445,53 @@ async function loadStations() {
   return false;
 }
 
-/* Play station i; if it fails and `dir` is set, carry on that way until one plays. */
+/* Play station i. A station that fails to load is skipped (in the `dir` direction), at most
+   MAX_SKIPS in a row. A station that loads but sends the remix only silence stays on: Safari, on
+   iPhone above all, passes live streams to web pages' audio processing as silence, so skipping
+   those would mean skipping every station. Only Scan moves on by itself. */
+const MAX_SKIPS = 8;
 async function tune(i, dir) {
   if (!stations.length) return;
   const my = ++tuneId;
   clearTimeout(scanTimer);
-  for (let tries = 0; tries < stations.length; tries++, i += dir || 1) {
+  dir = dir || 1;
+  for (let tries = 0; tries <= MAX_SKIPS && tries < stations.length; tries++, i += dir) {
     stIdx = ((i % stations.length) + stations.length) % stations.length;
-    const s = stations[stIdx];
-    showStation(s.name.trim() || "Unnamed station", "Tuning… " + (stIdx + 1) + " of " + stations.length);
-    const ok = await tryStation(s, my);
+    setNeedle();
+    const s = stations[stIdx], name = s.name.trim() || "Unnamed station";
+    showStation(name, "Tuning… " + (stIdx + 1) + " of " + stations.length);
+    const result = await tryStation(s, my); // "ok", "silent" or "failed"
     if (my !== tuneId) return; // a newer tune took over
-    if (ok) {
-      showStation(s.name.trim() || "Unnamed station", stationMeta(s) + "  ·  " + (stIdx + 1) + "/" + stations.length);
-      fetch(`https://${RB_SERVERS[0]}.api.radio-browser.info/json/url/${s.stationuuid}`).catch(() => {}); // the directory's click count
-      if (!frozen) call("rr_go_live"); // hear the new station now
-      if (scanning) scanTimer = setTimeout(() => tune(stIdx + 1, 1), 8000);
-      return;
-    }
-    if (!dir) dir = 1;
+    if (result === "failed") continue;
+    const where = stationMeta(s) + "  ·  " + (stIdx + 1) + "/" + stations.length;
+    showStation(name, result === "ok" ? where : where + "  ·  no sound reaching the remix");
+    if (result === "silent")
+      msg("This station is playing, but your browser isn't passing its sound to the remix. Safari (especially on iPhone) does this with live streams; Chrome or Firefox on a computer works.", true);
+    fetch(`https://${RB_SERVERS[0]}.api.radio-browser.info/json/url/${s.stationuuid}`).catch(() => {}); // the directory's click count
+    if (!frozen) call("rr_go_live"); // hear the new station now
+    if (scanning) scanTimer = setTimeout(() => tune(stIdx + 1, 1), 8000);
+    return;
   }
-  showStation("No playable stations here", "Try another country or genre");
+  setScan(false);
+  showStation("Couldn't play a station", "Tried " + Math.min(MAX_SKIPS + 1, stations.length) + " in a row · tap Next to keep looking, or change country or genre");
 }
 
+/* "ok": playing and its sound reaches the remix. "silent": playing, no sound reaching the remix
+   after 3 s. "failed": wouldn't load (dead, or doesn't allow web pages to read it). */
 function tryStation(s, my) {
   return new Promise((resolve) => {
     let done = false, quiet = null;
-    const finish = (ok) => { if (done) return; done = true; clearTimeout(timer); clearInterval(quiet); radioEl.onplaying = radioEl.onerror = null; resolve(ok); };
-    const timer = setTimeout(() => finish(false), 8000); // never started
-    radioEl.onerror = () => finish(false);
+    const finish = (r) => { if (done) return; done = true; clearTimeout(timer); clearInterval(quiet); radioEl.onplaying = radioEl.onerror = null; resolve(r); };
+    const timer = setTimeout(() => finish("failed"), 8000); // never started
+    radioEl.onerror = () => finish("failed");
     radioEl.onplaying = () => {
       let waited = 0, last = st.peak;
       quiet = setInterval(() => { // playing, but is any sound reaching the engine?
-        if (my !== tuneId) return finish(false);
+        if (my !== tuneId) return finish("failed");
         // the input meter rising (not just fading from the last station) means new sound
-        if (st.peak > 0.0005 && st.peak > last * 1.001) return finish(true);
+        if (st.peak > 0.0005 && st.peak > last * 1.001) return finish("ok");
         last = st.peak;
-        if ((waited += 250) >= 3000) finish(false);
+        if ((waited += 250) >= 3000) finish("silent");
       }, 250);
     };
     radioEl.src = s.url_resolved;
@@ -408,8 +499,15 @@ function tryStation(s, my) {
   });
 }
 
+/* Scan: a toggle. On: each station plays for 8 s, then the next. Off: stays on the station. */
+function setScan(on) {
+  scanning = on; clearTimeout(scanTimer);
+  $("scan").classList.toggle("on", on); $("scan").textContent = on ? "Scan: on" : "Scan: off";
+  $("scan").setAttribute("aria-pressed", on ? "true" : "false");
+}
+
 function radioStop() {
-  tuneId++; scanning = false; clearTimeout(scanTimer); $("scan").classList.remove("on"); $("scan").textContent = "Scan";
+  tuneId++; setScan(false);
   if (radioEl) { radioEl.pause(); radioEl.removeAttribute("src"); radioEl.load(); }
   if (radioNode) { try { radioNode.disconnect(); } catch (e) {} }
 }
@@ -422,13 +520,13 @@ async function radioStart() {
 }
 
 function radioReady() { return ctx && source === "radio" && radioNode && stations.length; }
-$("next").addEventListener("click", () => { if (!radioReady()) return start(); scanning = false; $("scan").classList.remove("on"); $("scan").textContent = "Scan"; tune(stIdx + 1, 1); });
-$("prev").addEventListener("click", () => { if (!radioReady()) return start(); scanning = false; $("scan").classList.remove("on"); $("scan").textContent = "Scan"; tune(stIdx - 1, -1); });
+$("next").addEventListener("click", () => { if (!radioReady()) return start(); setScan(false); tune(stIdx + 1, 1); });
+$("prev").addEventListener("click", () => { if (!radioReady()) return start(); setScan(false); tune(stIdx - 1, -1); });
 $("scan").addEventListener("click", () => {
   if (!radioReady()) return start();
-  scanning = !scanning; $("scan").classList.toggle("on", scanning); $("scan").textContent = scanning ? "Scanning" : "Scan";
-  clearTimeout(scanTimer);
+  setScan(!scanning);
   if (scanning) tune(stIdx + 1, 1);
+  else tuneId++; // stop any search in progress; stay on this station
 });
 for (const id of ["country", "genre"]) $(id).addEventListener("change", () => { if (ctx && source === "radio") start(); });
 document.addEventListener("keydown", (e) => {
@@ -457,7 +555,7 @@ async function start() {
     await ensureEngine();
     stopSource();
     if (source === "radio") {
-      msg("Tuning in. Use Prev / Next (or ← →) to change station, Scan to hear each for 8 s.");
+      msg("Tuning in. Prev / Next (or ← →) change station; Scan on plays each for 8 s, Scan off stays put.");
       await radioStart();
       $("start").textContent = "Restart";
       try { await navigator.wakeLock?.request("screen"); } catch (e) {}
